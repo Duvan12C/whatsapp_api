@@ -119,6 +119,80 @@ uvicorn app.main:app --reload
 
 El servidor correrá en `http://127.0.0.1:8000`.
 
+## 🌐 Configuración de ngrok para Desarrollo Local con Twilio
+
+Cuando ejecutas la API localmente, Twilio **no puede** enviar mensajes directamente a `http://127.0.0.1:8000` porque esta dirección solo es accesible en tu computadora. Para recibir webhooks de WhatsApp en tu entorno local, necesitas usar **ngrok**, que crea un túnel público hacia tu servidor local.
+
+### ¿Qué es ngrok?
+
+ngrok es una herramienta que expone tu servidor local a Internet mediante una URL pública temporal. Esto permite que servicios externos como Twilio puedan enviar webhooks a tu API mientras desarrollas.
+
+### Instalación de ngrok
+
+1. **Descargar ngrok**:
+   - Ve a [https://ngrok.com/download](https://ngrok.com/download)
+   - Descarga la versión para tu sistema operativo
+   - Extrae el archivo ejecutable
+
+2. **Crear cuenta (opcional pero recomendado)**:
+   - Regístrate en [https://dashboard.ngrok.com/signup](https://dashboard.ngrok.com/signup)
+   - Obtén tu token de autenticación
+   - Autentica ngrok (esto te permite sesiones más largas):
+     ```bash
+     ngrok authtoken TU_TOKEN_AQUI
+     ```
+
+### Uso de ngrok
+
+1. **Inicia tu API local** (en una terminal):
+   ```bash
+   uvicorn app.main:app --reload
+   ```
+   
+   Tu API estará corriendo en `http://127.0.0.1:8000`
+
+2. **Inicia ngrok** (en otra terminal):
+   ```bash
+   ngrok http 8000
+   ```
+
+3. **Copia la URL pública** que ngrok te proporciona. Verás algo como:
+   ```
+   Forwarding    https://cce740b68c5e.ngrok-free.app -> http://localhost:8000
+   ```
+   
+   La URL `https://cce740b68c5e.ngrok-free.app` es tu URL pública temporal.
+
+### Configuración en Twilio
+
+1. **Accede a la consola de Twilio**:
+   - Ve a [https://console.twilio.com/](https://console.twilio.com/)
+   - Navega a **Messaging** → **Try it out** → **Send a WhatsApp message**
+
+2. **Configura el Sandbox de WhatsApp**:
+   - En la sección **Sandbox Configuration**
+   - En el campo **"When a message comes in"**, pega tu URL de ngrok seguida de `/webhook`:
+     ```
+     https://cce740b68c5e.ngrok-free.app/webhook
+     ```
+   - Selecciona el método **POST**
+   - Haz clic en **Save**
+
+3. **Prueba el webhook**:
+   - Envía un mensaje de WhatsApp al número del sandbox de Twilio
+   - Deberías ver la petición llegar a tu API local en los logs de uvicorn
+   - También puedes ver las peticiones en la interfaz web de ngrok: `http://127.0.0.1:4040`
+
+### 📝 Notas Importantes sobre ngrok
+
+> ⚠️ **URL temporal**: La URL de ngrok cambia cada vez que reinicias ngrok (en la versión gratuita). Deberás actualizar la configuración en Twilio cada vez que reinicies ngrok.
+
+> 💡 **Interfaz de inspección**: ngrok proporciona una interfaz web en `http://127.0.0.1:4040` donde puedes ver todas las peticiones HTTP que pasan por el túnel, muy útil para debugging.
+
+> 🔒 **Seguridad**: No compartas tu URL de ngrok públicamente, ya que cualquiera con esa URL puede enviar peticiones a tu API local.
+
+> 🚀 **Producción**: Para producción, deberás desplegar tu API en un servidor con una URL pública permanente (Heroku, Railway, AWS, etc.) y configurar esa URL en Twilio.
+
 ## 📡 Endpoints Principales
 
 ### `POST /webhook`
